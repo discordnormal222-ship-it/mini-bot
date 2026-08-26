@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Mi ChatGPT</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <h1>Mi ChatGPT 🤖</h1>
+
+    <div id="chat">
+        <p>Gemini: Hola 👋</p>
+    </div>
+
+    <input
+        type="text"
+        id="mensaje"
+        placeholder="Escribe tu mensaje..."
+    >
+
+    <button id="enviar">Enviar</button>
+
+    <script>
+
+        const API_KEY = "tu_api_key";
+
+        let historial = [];
+
+
+        async function enviarMensaje() {
+
+            const input = document.getElementById("mensaje");
+            const chat = document.getElementById("chat");
+
+            const mensaje = input.value.trim();
+
+
+            // No enviar mensajes vacíos
+            if (mensaje === "") return;
+
+
+            // Guardar mensaje en el historial
+            historial.push({
+                role: "user",
+                parts: [
+                    {
+                        text: mensaje
+                    }
+                ]
+            });
+
+
+            // Mostrar mensaje del usuario
+            chat.innerHTML += `
+                <div class="mensaje usuario">
+                    ${mensaje}
+                </div>
+            `;
+
+            chat.scrollTop =
+            chat.scrollHeight;
+
+
+            input.value = "";
+
+
+            try {
+
+                const respuesta = await fetch(
+                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="
+                    + API_KEY,
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            contents: historial
+                        })
+                    }
+                );
+
+
+                const data = await respuesta.json();
+
+
+                if (!respuesta.ok) {
+                    throw new Error(
+                        data.error?.message || "Error"
+                    );
+                }
+
+
+                const texto =
+                    data.candidates[0]
+                    .content.parts[0]
+                    .text;
+
+
+                // Guardar respuesta de Gemini
+                historial.push({
+                    role: "model",
+                    parts: [
+                        {
+                            text: texto
+                        }
+                    ]
+                });
+
+
+                // Mostrar respuesta de Gemini
+                chat.innerHTML += `
+                    <div class="mensaje gemini">
+                        ${texto}
+                    </div>
+                `;
+                chat.scrollTop =
+                chat.scrollHeight;
+
+
+            } catch (error) {
+
+                chat.innerHTML +=
+                    "<p><b>Error:</b> " + error.message + "</p>";
+
+            }
+
+        }
+
+
+        // Botón Enviar
+        document
+            .getElementById("enviar")
+            .addEventListener("click", enviarMensaje);
+
+
+    </script>
+
+</body>
+</html>
